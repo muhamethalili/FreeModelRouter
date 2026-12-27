@@ -1,0 +1,11 @@
+# Build outputs
+/dist/
+*.exe
+
+# Local verification and qualification output
+verification-report.json
+qualification-results-*.json
+
+# Local settings (may contain the user's API key) - never commit
+settings.json
+*.settings.json

@@ -1,0 +1,68 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-windows-x64:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Vet
+        shell: pwsh
+        run: go vet ./...
+      - name: Deterministic tests (no external network)
+        shell: pwsh
+        run: go test ./... -count=1
+      - name: Build Windows ARM64 artifact (cross-compiled)
+        shell: pwsh
+        run: ./scripts/build-arm64.ps1 -Version "ci-${{ github.run_number }}"
+      - name: Upload ARM64 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: freemodelrouter-windows-arm64
+          path: dist/freemodelrouter-windows-arm64.exe
+      - name: Live smoke test (informational, never release-blocking)
+        continue-on-error: true
+        shell: pwsh
+        run: ./scripts/qualify.ps1
+
+  test-windows-arm64:
+    # GitHub-hosted Windows 11 ARM64 runner; runs the deterministic suite natively.
+    runs-on: windows-11-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Vet
+        shell: pwsh
+        run: go vet ./...
+      - name: Deterministic tests on native Windows ARM64
+        shell: pwsh
+        run: go test ./... -count=1
+      - name: Build native Windows ARM64 artifact
+        shell: pwsh
+        run: ./scripts/build-arm64.ps1 -Version "ci-${{ github.run_number }}"
+      - name: Verify ARM64 build (no live traffic)
+        shell: pwsh
+        run: ./scripts/verify-arm64.ps1 -SkipLive
+      - name: Upload verification report and artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: freemodelrouter-windows-arm64-verified
+          path: |
+            dist/freemodelrouter-windows-arm64.exe
+            verification-report.json
+      - name: Live smoke test (informational, never release-blocking)
+        continue-on-error: true
+        shell: pwsh
+        run: ./scripts/qualify.ps1
