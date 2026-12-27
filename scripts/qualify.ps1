@@ -27,6 +27,7 @@ $candidates = @(
     @{ provider = "Kilo Gateway"; url = "https://ai-gateway.kilo.ai/api/v1/chat/completions"; model = "nvidia/nemotron-3.5-lightning:free"; expected = "pass" },
     @{ provider = "Kilo Gateway"; url = "https://ai-gateway.kilo.ai/api/v1/chat/completions"; model = "recursive/flint-v1.1:free"; expected = "pass" },
     @{ provider = "OVHcloud AI Endpoints"; url = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions"; model = "Qwen3.8-27B"; expected = "pass" },
+    @{ provider = "OVHcloud AI Endpoints"; url = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions"; model = "DeepSeek-V4.1-Flash-1017"; expected = "pass" },
     @{ provider = "Pollinations"; url = "https://text.pollinations.ai/v1/chat/completions"; model = "openai-fast"; expected = "pass" },
     @{ provider = "OpenCode Zen"; url = "https://opencode.ai/zen/v1/chat/completions"; model = "deepseek-v4.1-flash-free"; expected = "rate-limited/rejected" },
     @{ provider = "LLM7"; url = "https://api.llm7.io/v1/chat/completions"; model = "Qwen3.8-Flash"; expected = "rejected (API key required)" }

@@ -127,13 +127,14 @@ Settings → paste an OpenAI-compatible base URL (e.g. `https://api.example.com/
 
 ## Endpoint qualification
 
-**Probe timestamp:** 2026-12-27, 22:11–22:20 UTC.
+**Probe timestamp:** 2026-12-27, 22:11–22:20 UTC; reasoning-route probe at 22:57 UTC.
 **Probe environment:** FreeMilk in-app browser (WebKit on iOS) running same-origin `fetch()` calls against each API origin; HTTP `Date` headers observed on the responses were `Sun, 27 Dec 2026 22:11:34 GMT` … `22:12:03 GMT`. This is a mobile/datacenter-adjacent IP path, **not** the CI IP and not a home IP, so rate-limit results will differ elsewhere. Requests were plain `POST /chat/completions` with no `Authorization` header, `stream: true`. `scripts/qualify.ps1` reproduces these probes from any machine.
 
 | Candidate | Base URL (probed `/chat/completions`) | Model probed (served model) | Result | Evidence |
 | --- | --- | --- | --- | --- |
 | **Kilo Gateway** | `https://ai-gateway.kilo.ai/api/v1` | `nvidia/nemotron-3.5-lightning:free` | **Verified — in pool** | `200`, `text/event-stream`, valid streamed reply, first token ≈ 0.5 s, no auth challenge. `recursive/flint-v1.1:free` also `200` SSE (first token ≈ 0.9 s, served provider `Recursive`). |
 | **OVHcloud AI Endpoints** | `https://oai.endpoints.kepler.ai.cloud.ovh.net/v1` | `Qwen3.8-27B` | **Verified — in pool** | `200`, `text/event-stream`, valid streamed reply, no auth challenge. Rate limit headers `ratelimit-limit: 2`, `x-ratelimit-limit-minute: 2`; the 3rd and 4th rapid requests returned `429` with `Retry-After: 19` / `18` (rate-limit behavior observable). |
+| **OVHcloud AI Endpoints** | `https://oai.endpoints.kepler.ai.cloud.ovh.net/v1` | `DeepSeek-V4.1-Flash-1017` (reasoning/research route) | **Verified — in pool** | Probed 22:57 UTC: `200`, `text/event-stream`, valid streamed reply with visible reasoning (first reasoning token ≈ 0.4 s, first answer token ≈ 1.3 s), no auth challenge. Headers showed `ratelimit-limit: 1` (per-model anonymous bucket, separate from Qwen's). Catalogue: MIT licence, 748B MoE, 1000K context, Vision + Reasoning. `Olala-v1.0-mini-7A1B` (Apache 2.0, free) also answered `200` SSE but is not pooled. |
 | **Pollinations** | `https://text.pollinations.ai/v1` | `openai-fast` → served `FW-Nemotron-Lightning-3.5-30B-A3B` (first probe: `accounts/fireworks/models/nemotron-lightning-3p5-30b-a3b`) | **Verified — in pool** | `200`, `text/event-stream`, valid streamed reply, first token ≈ 2.1 s, no auth challenge. |
 | **OpenCode Zen** | `https://opencode.ai/zen/v1` (also `opencode.ai/inference/openai/v1`) | `deepseek-v4.1-flash-free`, `big-pickle`, `mimo-v2.6-flash-free` | **Rejected for the default pool** | Anonymous `POST` is reachable without a key, but every probe returned `429 FreeUsageLimitError` with `Retry-After: 4124 / 4169 / 4071 / 3627` (≈ 1 hour). No `200` stream could be observed, so qualification criterion 2 failed. Docs also say free-tier chat models require the OpenCode client, and the Terms restrict use to internal use and forbid making the Services available to third parties without written approval. |
 | **LLM7** | `https://api.llm7.io/v1` | `Qwen3.8-Flash` | **Rejected** | `401 {"error":{"code":"missing_api_key","message":"Missing API key."}}` with no header; `Bearer unused` and `Bearer anonymous` both returned `401 invalid_api_key` ("Generate a new key at https://dash.llm7.io/#/api-keys"). Requires signup, so it is not in the zero-config pool. |
@@ -147,14 +148,16 @@ Settings → paste an OpenAI-compatible base URL (e.g. `https://api.example.com/
 - **Pollinations** — `APIDOCS.md` (Classic API): *"Free · no signup · rate-limited… POST https://text.pollinations.ai/openai (or /v1/chat/completions) … This API needs no key; never put one in a URL."* Terms of Service (last updated 2026-12-25), §5 Acceptable Use: do not attack the service, *"evade rate limits or spending controls"*, or *"replicate non-public features to build a competing hosted service"*; §3: requests to externally hosted community models are sent to their provider under that provider's terms.
 - **OpenCode Zen (rejected)** — Terms of Use (effective November 25, 2026): *"You will only use the Services for your own internal use, and not on behalf of or for the benefit of any third party"*; restrictions include *"processes that run or are activated while you are not logged into the Services"* and *"resells, sublicenses, or otherwise makes the Services, or any account, API key, credentials, or Credits, available to any third party, except as expressly approved by OpenCode in writing."* Console docs: *"Free-tier chat models require OpenCode; use paid models or Go from other clients."*
 
+**Other candidates probed while adding the reasoning route (22:57 UTC):** Kilo `nvidia/nemotron-3-ultra-550b-a55b:free` returned `404` (provider function not found) and `upstage/solar-mini-4-5-free` returned `422` (upstream daily key limit exceeded); neither was added to the pool.
+
 ### Non-OpenAI requirement
 
-Every default endpoint serves an open-weight model: NVIDIA Nemotron 3.5 Lightning (Kilo, Pollinations), Qwen 3.8 27B (Apache 2.0, OVHcloud), Recursive Flint 1.1 (Kilo). Pollinations' anonymous model is *named* `openai-fast` (an alias), but the streamed chunks report `FW-Nemotron-Lightning-3.5-30B-A3B` / `accounts/fireworks/models/nemotron-lightning-3p5-30b-a3b`. No OpenAI model (GPT/o-series) is in the default pool, and a deterministic test enforces it.
+Every default endpoint serves an open-weight model: NVIDIA Nemotron 3.5 Lightning (Kilo, Pollinations), Qwen 3.8 27B (Apache 2.0, OVHcloud), DeepSeek V4.1 Flash 1017 (MIT, OVHcloud — the reasoning/research route), Recursive Flint 1.1 (Kilo). Pollinations' anonymous model is *named* `openai-fast` (an alias), but the streamed chunks report `FW-Nemotron-Lightning-3.5-30B-A3B` / `accounts/fireworks/models/nemotron-lightning-3p5-30b-a3b`. No OpenAI model (GPT/o-series) is in the default pool, and a deterministic test enforces it.
 
 ### What was not verified about endpoints
 
 - Long-run stability and whether Kilo's 200 req/h/IP figure is accurate.
-- OVHcloud's rate limit *per model* (only one OVH model is pooled; each pooled model has its own 2/min bucket).
+- OVHcloud's per-model anonymous buckets beyond the observed values: Qwen showed `ratelimit-limit: 2`, DeepSeek V4.1 Flash showed `ratelimit-limit: 1` (the router honors whatever `429` + `Retry-After` it returns).
 - Terms may change; the citations above are pinned to the versions read on 2026-12-27.
 
 ---

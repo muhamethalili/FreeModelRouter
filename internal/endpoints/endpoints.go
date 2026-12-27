@@ -11,6 +11,9 @@ import (
 // VerifiedAt is when the endpoints below were last probed live (UTC).
 var VerifiedAt = time.Date(2026, 12, 27, 22, 12, 0, 0, time.UTC)
 
+// VerifiedAtReasoning is when the reasoning/research route was probed live (UTC).
+var VerifiedAtReasoning = time.Date(2026, 12, 27, 22, 57, 0, 0, time.UTC)
+
 // Default returns the keyless pool in priority order (highest priority first).
 // Every entry requires no account, no key and no signup, and serves an
 // open-weight, non-OpenAI model. See README.md for the qualification evidence.
@@ -45,6 +48,16 @@ func Default() []router.Endpoint {
 			Priority:   8,
 			VerifiedAt: VerifiedAt,
 			Notes:      "Open-weight Recursive Flint 1.1; anonymous :free route.",
+		},
+		{
+			ID:         "ovh-deepseek-v4.1-flash",
+			Provider:   "OVHcloud AI Endpoints",
+			BaseURL:    "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
+			ModelID:    "DeepSeek-V4.1-Flash-1017",
+			Auth:       router.AuthNone,
+			Priority:   7,
+			VerifiedAt: VerifiedAtReasoning,
+			Notes:      "Open-weight DeepSeek V4.1 Flash 1017 (MIT, 748B MoE, 1000K context, reasoning + vision); reasoning/research route; anonymous tier, per-model rate limit.",
 		},
 		{
 			ID:         "pollinations-nemotron-3.5-lightning",
