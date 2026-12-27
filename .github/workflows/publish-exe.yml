@@ -38,8 +38,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f dist/freemodelrouter-windows-arm64.exe
-          git diff --cached --quiet
-          if ($LASTEXITCODE -ne 0) {
+          $pending = git status --porcelain -- dist/freemodelrouter-windows-arm64.exe
+          if ($pending) {
             git commit -m "chore: update prebuilt Windows ARM64 executable"
             git push
           } else {
@@ -52,8 +52,14 @@ jobs:
         run: |
           $tag = "exe-latest"
           $exe = "dist/freemodelrouter-windows-arm64.exe"
-          gh release view $tag *> $null
-          if ($LASTEXITCODE -ne 0) {
+          $exists = $false
+          try {
+            gh release view $tag *> $null
+            if ($LASTEXITCODE -eq 0) { $exists = $true }
+          } catch {
+            $exists = $false
+          }
+          if (-not $exists) {
             gh release create $tag $exe --title "Free Model Router - Windows ARM64 (latest)" --notes "Prebuilt freemodelrouter-windows-arm64.exe from the latest main. Download it, double-click it (or double-click Start.cmd in the repository), then open http://127.0.0.1:8787/. No Go toolchain needed. This is a rolling release: the asset is replaced on every push to main."
           } else {
             gh release upload $tag $exe --clobber

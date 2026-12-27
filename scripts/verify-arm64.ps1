@@ -276,17 +276,23 @@ try {
 
         # --- 4. Failure path with unreachable endpoints ---------------------
         $deadPort = $Port + 1
-        $deadJson = ConvertTo-Json -InputObject @(@{
-                id          = "dead-local"
-                provider    = "offline-test"
-                base_url    = "http://127.0.0.1:1/v1"
-                model_id    = "offline/model"
-                auth        = "none"
-                priority    = 1
-                verified_at = "2026-12-27T00:00:00Z"
-            }) -Depth 5
+        $deadJson = @'
+[
+  {
+    "id": "dead-local",
+    "provider": "offline-test",
+    "base_url": "http://127.0.0.1:1/v1",
+    "model_id": "offline/model",
+    "auth": "none",
+    "priority": 1,
+    "verified_at": "2026-12-27T00:00:00Z"
+  }
+]
+'@
         $deadFile = Join-Path $tempRoot "dead-endpoints.json"
-        Set-Content -Path $deadFile -Value $deadJson -Encoding UTF8
+        # Write UTF-8 without a BOM: Windows PowerShell 5.1's Set-Content -Encoding UTF8 adds one,
+        # and Go's json.Unmarshal rejects a leading BOM.
+        [System.IO.File]::WriteAllText($deadFile, $deadJson, (New-Object System.Text.UTF8Encoding($false)))
         $deadSettings = Join-Path $tempRoot "dead-settings.json"
         $deadLog = Join-Path $tempRoot "dead-stderr.log"
         $deadArgs = @("-addr", "127.0.0.1:$deadPort", "-settings", ('"' + $deadSettings + '"'), "-endpoints", ('"' + $deadFile + '"'))

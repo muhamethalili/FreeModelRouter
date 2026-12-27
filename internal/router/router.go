@@ -589,7 +589,7 @@ func (rt *Router) streamResponse(clientCtx context.Context, w http.ResponseWrite
 		}
 		if !emitted {
 			if timeoutKind.Load() != timeoutNone {
-				return failBeforeToken(fmt.Sprintf("timed out waiting for first token after %s", rt.cfg.FirstTokenTimeout))
+				return failBeforeToken(rt.transportFailure(err, timeoutKind, nil).Reason)
 			}
 			return failBeforeToken("stream read error before first token: " + truncateReason(err.Error()))
 		}
