@@ -1,0 +1,60 @@
+name: publish-exe
+
+# Builds the native Windows ARM64 executable on a native ARM64 runner, commits it to
+# dist/ so it can be downloaded straight from the repository, and keeps a rolling
+# exe-latest release with the same file attached for one-click download.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**.go'
+      - 'go.mod'
+      - 'internal/webui/static/**'
+      - 'scripts/build-arm64.ps1'
+      - '.github/workflows/publish-exe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish-windows-arm64:
+    runs-on: windows-11-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Deterministic tests
+        shell: pwsh
+        run: go test ./... -count=1
+      - name: Build native Windows ARM64 executable
+        shell: pwsh
+        run: ./scripts/build-arm64.ps1 -Version "exe-${{ github.run_number }}"
+      - name: Commit the prebuilt executable to dist/
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f dist/freemodelrouter-windows-arm64.exe
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git commit -m "chore: update prebuilt Windows ARM64 executable"
+            git push
+          } else {
+            Write-Host "Prebuilt executable is already up to date."
+          }
+      - name: Publish the executable on the rolling exe-latest release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "exe-latest"
+          $exe = "dist/freemodelrouter-windows-arm64.exe"
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag $exe --title "Free Model Router - Windows ARM64 (latest)" --notes "Prebuilt freemodelrouter-windows-arm64.exe from the latest main. Download it, double-click it (or double-click Start.cmd in the repository), then open http://127.0.0.1:8787/. No Go toolchain needed. This is a rolling release: the asset is replaced on every push to main."
+          } else {
+            gh release upload $tag $exe --clobber
+          }

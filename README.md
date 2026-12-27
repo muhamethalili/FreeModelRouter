@@ -8,6 +8,20 @@ No account, no API key and no signup are needed for the default pool. No local i
 
 ---
 
+## Download and run (no Go toolchain needed)
+
+The prebuilt Windows ARM64 executable is committed to the repository and attached to a rolling release, so you can download it and run it without building anything:
+
+1. Download `freemodelrouter-windows-arm64.exe`:
+   - from the [latest release](https://github.com/muhamethalili/FreeModelRouter/releases/tag/exe-latest) (asset `freemodelrouter-windows-arm64.exe`), or
+   - straight from the repository: [`dist/freemodelrouter-windows-arm64.exe`](https://github.com/muhamethalili/FreeModelRouter/raw/main/dist/freemodelrouter-windows-arm64.exe).
+2. Double-click the `.exe` — it listens on `http://127.0.0.1:8787/` and the console window shows the startup log line. Or double-click `Start.cmd` in the repository, which starts the `.exe` and opens `http://127.0.0.1:8787/` in your browser.
+3. Chat in the embedded page; the **Endpoints** button shows live endpoint status, cooldown and last error.
+
+The file is a single self-contained binary (typically well under 20 MB) with the chat page embedded — no installer, no model files, no runtime download. It is built and tested on a native Windows ARM64 GitHub runner by the `publish-exe` workflow and committed to `dist/` on every push to `main` that touches the code.
+
+---
+
 ## Contents
 
 | Path | Purpose |
@@ -21,7 +35,10 @@ No account, no API key and no signup are needed for the default pool. No local i
 | `scripts/build-arm64.ps1` | Builds `dist\freemodelrouter-windows-arm64.exe`, checks PE/ARM64 machine type, no model files |
 | `scripts/verify-arm64.ps1` | Runs the suite, checks artifact, measures startup time + memory, checks UI/status/failure path, optional live smoke |
 | `scripts/qualify.ps1` | Re-runs the endpoint qualification probes and writes a JSON result file |
+| `Start.cmd` | Double-click launcher: starts `dist\freemodelrouter-windows-arm64.exe` and opens the chat page |
+| `dist/freemodelrouter-windows-arm64.exe` | Prebuilt native Windows ARM64 executable (tracked in git, refreshed by the `publish-exe` workflow) |
 | `.github/workflows/ci.yml` | Deterministic tests on `windows-latest` (x64) and native `windows-11-arm` (ARM64), cross-build, informational live smoke |
+| `.github/workflows/publish-exe.yml` | Builds the exe on `windows-11-arm`, runs the tests, commits the exe to `dist/` and updates the `exe-latest` release |
 
 ---
 
@@ -163,7 +180,7 @@ Run on the Windows 11 ARM64 laptop:
 
 ### Measured numbers on Windows ARM64
 
-> **Authoring note.** This repository was authored in an environment without a Windows ARM64 machine and without a Go toolchain, so the build, the test suite and the numbers below have **not** been executed during authoring. `verify-arm64.ps1` fills this table (and `verification-report.json`) on the laptop. The values here are placeholders until that run is done — do not treat them as measurements.
+> **Authoring note.** This repository was authored in an environment without a Windows ARM64 machine and without a Go toolchain, so the build, the test suite and the numbers below have **not** been executed during authoring. The prebuilt `dist/freemodelrouter-windows-arm64.exe` is produced by the `publish-exe` GitHub Actions workflow on a native Windows ARM64 runner (the workflow runs on the first push to `main` that includes it; you can also start it from the Actions tab). `verify-arm64.ps1` fills this table (and `verification-report.json`) on the laptop. The values here are placeholders until that run is done — do not treat them as measurements.
 
 | Measurement | Value |
 | --- | --- |
@@ -210,6 +227,7 @@ No dependency has a missing Windows ARM64 build: the project uses only the Go st
 
 - `test-windows-x64` (`windows-latest`): vet, deterministic tests, cross-built ARM64 artifact uploaded, `qualify.ps1` live smoke with `continue-on-error: true`.
 - `test-windows-arm64` (`windows-11-arm`, GitHub-hosted ARM64 runner): vet, deterministic tests natively on Windows ARM64, native build, `verify-arm64.ps1 -SkipLive` (no external traffic, passes offline), report + artifact uploaded, informational live smoke.
+- `publish-exe` (`.github/workflows/publish-exe.yml`, `windows-11-arm`): runs the tests, builds `dist/freemodelrouter-windows-arm64.exe`, commits it to `main` when it changed, and creates or updates the rolling [`exe-latest` release](https://github.com/muhamethalili/FreeModelRouter/releases/tag/exe-latest) with the executable attached. It also has a manual `workflow_dispatch` trigger.
 
 If the ARM64 runner label is unavailable in your repository plan, delete the second job and use the laptop run (`verify-arm64.ps1`) as the native ARM64 evidence — the x64 job still builds and uploads the ARM64 `.exe`.
 

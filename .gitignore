@@ -1,6 +1,8 @@
-# Build outputs
-/dist/
+# Build outputs: the prebuilt Windows ARM64 executable is tracked, everything else is ignored
+/dist/*
+!/dist/freemodelrouter-windows-arm64.exe
 *.exe
+!/dist/freemodelrouter-windows-arm64.exe
 
 # Local verification and qualification output
 verification-report.json
